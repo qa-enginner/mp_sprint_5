@@ -1,0 +1,87 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - PROJECT_NAME=movies
+      - REDIS_HOST=redis
+      - ELASTIC_HOST=elasticsearch
+  #   depends_on:
+  #     - redis
+  #     - elasticsearch
+
+  # postgres:
+  #   image: postgres:16
+  #   container_name: etl_postgres
+  #   environment:
+  #     - POSTGRES_USER=${POSTGRES_USER}
+  #     - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+  #     - POSTGRES_DB=${POSTGRES_DB}
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - ./database_dump.sql:/docker-entrypoint-initdb.d/init.sql
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U postgres"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
+  # elasticsearch:
+  #   image: elasticsearch:8.6.2
+  #   container_name: etl_elasticsearch
+  #   environment:
+  #     - discovery.type=single-node
+  #     - xpack.security.enabled=false
+  #     - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+  #   ports:
+  #     - "9200:9200"
+  #   healthcheck:
+  #     test: ["CMD", "curl", "-f", "http://localhost:9200"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 5
+
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: etl_redis
+  #   ports:
+  #     - "6379:6379"
+  #   command: redis-server --appendonly yes
+  #   healthcheck:
+  #     test: ["CMD", "redis-cli", "ping"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
+  # etl_service:
+  #   build: .
+  #   container_name: etl_service
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     elasticsearch:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #   environment:
+  #     - POSTGRES_HOST=${POSTGRES_HOST}
+  #     - POSTGRES_PORT=${POSTGRES_PORT}
+  #     - POSTGRES_USER=${POSTGRES_USER}
+  #     - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+  #     - POSTGRES_DB=${POSTGRES_DB}
+  #     - ELASTIC_HOST=${ELASTIC_HOST}
+  #     - ELASTIC_PORT=${ELASTIC_PORT}
+  #     - REDIS_HOST=${REDIS_HOST}
+  #     - REDIS_PORT=${REDIS_PORT}
+  #     - REDIS_DB=${REDIS_DB}
+  #     - BATCH_SIZE=${BATCH_SIZE}
+  #     - SLEEP_INTERVAL=${SLEEP_INTERVAL}
+  #     - MAX_RETRIES=${MAX_RETRIES}
+  #     - STATE_KEY=${STATE_KEY}
+  #   volumes:
+  #     - ./logs:/app/logs
+  #   restart: unless-stopped

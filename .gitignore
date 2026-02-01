@@ -1,0 +1,8 @@
+.venv
+.DS_Store
+.idea
+.env
+logs
+**/static/admin/*
+**/__pycache__/
+.pytest_cache
