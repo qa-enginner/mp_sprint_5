@@ -85,7 +85,7 @@ class PersonService:
                 },
                 "from": (page_number - 1) * page_size,
                 "size": page_size,
-                "_source": ["full_name", "name"]
+                "_source": ["id", "full_name", "name"]
             }
 
             search_result = await self.elastic.search(

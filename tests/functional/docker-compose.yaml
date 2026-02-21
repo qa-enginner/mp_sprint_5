@@ -1,0 +1,37 @@
+services:
+  fastapi:
+    build: ../../fastapi
+    ports:
+      - "8000:8000"
+    environment:
+      - ELASTIC_HOST=elasticsearch
+      - REDIS_HOST=${REDIS_HOST}
+    image: fastapi-image
+
+  tests:
+    image: fastapi-image
+    volumes:
+      - ./:/tests/functional
+    environment:
+      - ELASTIC_HOST=${ELASTIC_HOST}
+      - REDIS_HOST=${REDIS_HOST}
+      - SERVICE_URL=${SERVICE_URL}
+    entrypoint: >
+      sh -c "pip install -r /tests/functional/requirements.txt
+      && python3 /tests/functional/utils/wait_for_es.py
+      && python3 /tests/functional/utils/wait_for_redis.py
+      && pytest /tests/functional"
+
+  elasticsearch:
+    image: elasticsearch:7.17.0
+    ports:
+      - "9200:9200"
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+
+  redis:
+    image: redis:6.2.6
+    ports:
+      - "6379:6379"

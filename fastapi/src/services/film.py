@@ -1,4 +1,5 @@
 from functools import lru_cache
+import json
 from typing import Optional
 
 from elasticsearch import AsyncElasticsearch, NotFoundError
@@ -12,6 +13,13 @@ from loguru import logger
 from uuid import UUID
 
 FILM_CACHE_EXPIRE_IN_SECONDS = 60 * 5  # 5 минут
+
+
+class UUIDEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, UUID):
+            return str(obj)
+        return super().default(obj)
 
 
 class FilmService:
@@ -55,11 +63,23 @@ class FilmService:
         page_number: int = 1,
         page_size: int = 50
     ) -> list[FilmList]:
+        # Генерируем ключ для кэша на основе параметров поиска
+        cache_key = f"search_films:{query}:page_{page_number}:size_{page_size}"
+
+        # Пытаемся получить результаты из кэша
+        cached_films = await self._get_search_films_from_cache(cache_key)
+        if cached_films is not None:
+            return cached_films
+
+        # Если в кэше нет, получаем из Elasticsearch
         search_result = await self._search_films_in_elasticsearch(
             query=query,
             page_number=page_number,
             page_size=page_size
         )
+
+        # Сохраняем результаты в кэш
+        await self._put_search_films_to_cache(cache_key, search_result)
 
         return search_result
 
@@ -253,6 +273,45 @@ class FilmService:
             film.json(),
             FILM_CACHE_EXPIRE_IN_SECONDS
         )
+
+    async def _get_search_films_from_cache(
+        self,
+        cache_key: str
+    ) -> Optional[list[FilmList]]:
+        """Получает список фильмов из кэша Redis по ключу поиска."""
+        try:
+            data = await self.redis.get(cache_key)
+            if data:
+                # Десериализуем JSON строку в список словарей
+                films_data = json.loads(data)
+                # Создаем список объектов FilmList из данных
+                films = [FilmList(**film_data) for film_data in films_data]
+                return films
+        except Exception as e:
+            logger.warning(
+                f"Error getting search films from cache {cache_key}: {e}"
+            )
+        return None
+
+    async def _put_search_films_to_cache(
+        self,
+        cache_key: str,
+        films: list[FilmList]
+    ):
+        """Сохраняет список фильмов в кэш Redis по ключу поиска."""
+        try:
+            # Сериализуем список объектов FilmList в JSON строку
+            films_json = json.dumps([film.dict() for film in films], cls=UUIDEncoder)
+            await self.redis.setex(
+                cache_key,
+                FILM_CACHE_EXPIRE_IN_SECONDS,
+                films_json
+            )
+            logger.info(
+                f"Cached {len(films)} search films with key {cache_key}"
+            )
+        except Exception as e:
+            logger.warning(f"Error caching search films {cache_key}: {e}")
 
 
 @lru_cache()

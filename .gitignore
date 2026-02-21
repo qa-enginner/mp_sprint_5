@@ -2,7 +2,8 @@
 .DS_Store
 .idea
 .env
-logs
+**/logs
+tasks
 **/static/admin/*
 **/__pycache__/
 .pytest_cache

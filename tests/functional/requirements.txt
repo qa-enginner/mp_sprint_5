@@ -1,0 +1,6 @@
+aiohttp==3.13.3
+elasticsearch==8.13.2
+pydantic-settings==2.1.0
+pytest>=8.2
+pytest-asyncio>=1.0.0
+redis>=5.0.0
